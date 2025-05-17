@@ -1,0 +1,45 @@
+name: Build Flutter APK
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.19.6'
+
+      - name: Flutter pub get
+        run: flutter pub get
+        working-directory: ./myapp
+
+      - name: Build APK
+        run: flutter build apk --release
+        working-directory: ./myapp
+
+      - name: Rename and move APK to dist/
+        run: |
+          mkdir -p dist
+          TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
+          OS_NAME=$(uname | tr '[:upper:]' '[:lower:]')
+          FILE_NAME="${OS_NAME}_${TIMESTAMP}.apk"
+          cp myapp/build/app/outputs/flutter-apk/app-release.apk "dist/${FILE_NAME}"
+
+      - name: Commit and push APK
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add dist/
+          git commit -m "chore: upload APK to dist"
+          git push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
